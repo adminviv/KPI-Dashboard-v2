@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PBD KPI Dashboard</title>
+<style>
+  :root {
+    --bg: #FAFAF7;
+    --surface: #FFFFFF;
+    --surface-2: #F2F2EE;
+    --border: #E4E2DA;
+    --border-strong: #C9C7BD;
+    --text: #1F1F1C;
+    --text-2: #5F5E5A;
+    --text-3: #8A8A82;
+    --primary: #1F3864;
+    --primary-2: #2E5394;
+    --priority: #27500A;
+    --priority-bg: #EAF3DE;
+    --partnerships: #0C447C;
+    --partnerships-bg: #E6F1FB;
+    --visibility: #633806;
+    --visibility-bg: #FAEEDA;
+    --engagement: #534AB7;
+    --engagement-bg: #EEEDFE;
+    --danger: #A32D2D;
+    --danger-bg: #FCEBEB;
+    --teal: #1D9E75;
+    --teal-2: #0F6E56;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .app { max-width: 1200px; margin: 0 auto; padding: 24px; }
+  header.top {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    flex-wrap: wrap; gap: 16px; margin-bottom: 8px;
+  }
+  header h1 { margin: 0; font-size: 24px; font-weight: 600; color: var(--primary); }
+  header .sub { color: var(--text-2); font-size: 13px; margin-top: 4px; }
+  .priority-badge {
+    display: inline-block; padding: 4px 10px; border-radius: 6px;
+    background: var(--priority-bg); color: var(--priority);
+    font-size: 12px; font-weight: 500; margin-left: 8px;
+  }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .toolbar select, .toolbar button {
+    height: 34px; padding: 0 12px; border: 1px solid var(--border-strong);
+    background: var(--surface); border-radius: 6px; font-size: 13px; cursor: pointer;
+    color: var(--text); font-family: inherit;
+  }
+  .toolbar button:hover { background: var(--surface-2); }
+  .toolbar .primary { background: var(--primary); color: white; border-color: var(--primary); }
+  .toolbar .primary:hover { background: var(--primary-2); }
+  .toolbar .danger { color: var(--danger); border-color: var(--danger); }
+  .toolbar .danger:hover { background: var(--danger-bg); }
+
+  nav.tabs {
+    display: flex; gap: 4px; border-bottom: 1px solid var(--border);
+    margin: 24px 0 20px; flex-wrap: wrap;
+  }
+  nav.tabs button {
+    background: transparent; border: none; padding: 10px 14px;
+    font-size: 13px; font-weight: 500; cursor: pointer; color: var(--text-2);
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+    font-family: inherit;
+  }
+  nav.tabs button:hover { color: var(--text); }
+  nav.tabs button.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 18px 20px; margin-bottom: 16px;
+  }
+  .card h3 {
+    margin: 0 0 12px; font-size: 14px; font-weight: 600; color: var(--text);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .card h3 .meta { font-size: 12px; color: var(--text-3); font-weight: 400; }
+
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px; margin-bottom: 16px;
+  }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 16px;
+  }
+  .kpi.priority { background: var(--priority-bg); border-color: #C0DD97; }
+  .kpi .label { font-size: 12px; color: var(--text-2); }
+  .kpi .value { font-size: 22px; font-weight: 600; margin-top: 4px; color: var(--text); }
+  .kpi .delta { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+  .kpi .delta.up { color: var(--teal-2); }
+  .kpi .delta.down { color: var(--danger); }
+
+  .row-2 {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  }
+  @media (max-width: 800px) { .row-2 { grid-template-columns: 1fr; } }
+
+  .chart-wrap { position: relative; height: 240px; width: 100%; }
+
+  form.entry-form {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px; align-items: end;
+  }
+  form.entry-form label {
+    display: flex; flex-direction: column; gap: 4px;
+    font-size: 12px; color: var(--text-2);
+  }
+  form.entry-form input, form.entry-form select, form.entry-form textarea {
+    padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: 6px;
+    background: var(--surface); font-size: 13px; font-family: inherit; color: var(--text);
+  }
+  form.entry-form input:focus, form.entry-form select:focus, form.entry-form textarea:focus {
+    outline: 2px solid var(--primary); outline-offset: -1px; border-color: var(--primary);
+  }
+  form.entry-form button {
+    height: 36px; background: var(--primary); color: white; border: none;
+    padding: 0 16px; border-radius: 6px; font-size: 13px; cursor: pointer;
+    font-weight: 500; font-family: inherit;
+  }
+  form.entry-form button:hover { background: var(--primary-2); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 500; color: var(--text-2); padding: 8px 10px;
+       border-bottom: 1px solid var(--border); background: var(--surface-2); font-size: 12px;
+       text-transform: uppercase; letter-spacing: 0.03em; }
+  td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tbody tr:hover { background: var(--surface-2); }
+  .empty { color: var(--text-3); padding: 16px; text-align: center; font-style: italic; font-size: 13px; }
+  .table-wrap { overflow-x: auto; }
+  .row-actions button {
+    background: transparent; border: none; color: var(--text-3); cursor: pointer;
+    font-size: 12px; padding: 4px 8px; border-radius: 4px; font-family: inherit;
+  }
+  .row-actions button:hover { background: var(--danger-bg); color: var(--danger); }
+
+  .pill {
+    display: inline-block; padding: 2px 8px; border-radius: 12px;
+    font-size: 11px; font-weight: 500;
+  }
+  .pill.fund { background: var(--priority-bg); color: var(--priority); }
+  .pill.part { background: var(--partnerships-bg); color: var(--partnerships); }
+  .pill.vis { background: var(--visibility-bg); color: var(--visibility); }
+  .pill.eng { background: var(--engagement-bg); color: var(--engagement); }
+  .pill.new { background: #E6F1FB; color: #0C447C; }
+  .pill.returning { background: #F1EFE8; color: #5F5E5A; }
+  .pill.research { background: #E1F5EE; color: #0F6E56; }
+  .pill.biopharma { background: #EEEDFE; color: #3C3489; }
+  .pill.advocacy { background: #FBEAF0; color: #72243E; }
+  .pill.accepted { background: #EAF3DE; color: #27500A; }
+  .pill.pending { background: #FAEEDA; color: #633806; }
+  .pill.declined { background: #FCEBEB; color: #A32D2D; }
+  .pill.press { background: #E6F1FB; color: #0C447C; }
+  .pill.scientific { background: #E1F5EE; color: #0F6E56; }
+
+  .help {
+    background: #FFF8E1; border: 1px solid #F4D27E; border-left: 4px solid #BA7517;
+    padding: 12px 16px; border-radius: 8px; margin-bottom: 16px;
+    font-size: 13px; color: #5F4205;
+  }
+  .help strong { color: #422C03; }
+
+  footer.foot {
+    margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border);
+    color: var(--text-3); font-size: 12px; display: flex; justify-content: space-between;
+    flex-wrap: wrap; gap: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div>
+      <h1>PBD KPI Dashboard <span class="priority-badge">Priority: Fundraising</span></h1>
+      <div class="sub" id="periodLabel">All time · last refresh just now</div>
+    </div>
+    <div class="toolbar">
+      <select id="periodFilter" title="Period">
+        <option value="qtd">Quarter to date</option>
+        <option value="ytd">Year to date</option>
+        <option value="last90">Last 90 days</option>
+        <option value="last12m">Last 12 months</option>
+        <option value="all" selected>All time</option>
+      </select>
+      <button onclick="exportData()">Export JSON</button>
+      <button onclick="document.getElementById('importFile').click()">Import JSON</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+      <button onclick="loadSampleData()">Load sample data</button>
+      <button class="danger" onclick="clearAll()">Clear all</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="active" data-tab="overview">Overview</button>
+    <button data-tab="fundraising">Fundraising</button>
+    <button data-tab="partnerships">Partnerships</button>
+    <button data-tab="visibility">Visibility</button>
+    <button data-tab="engagement">Engagement</button>
+  </nav>
+
+  <!-- OVERVIEW -->
+  <section class="tab-panel active" id="tab-overview">
+    <div class="kpi-grid">
+      <div class="kpi priority">
+        <div class="label">$ raised</div>
+        <div class="value" id="ovRaised">$0</div>
+        <div class="delta" id="ovRaisedDelta">—</div>
+      </div>
+      <div class="kpi priority">
+        <div class="label">New donors</div>
+        <div class="value" id="ovNewDonors">0</div>
+        <div class="delta" id="ovTotalDonors">— total</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Warm intros</div>
+        <div class="value" id="ovIntros">0</div>
+        <div class="delta" id="ovIntrosQual">— qualified</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Active partnerships</div>
+        <div class="value" id="ovPartnerships">0</div>
+        <div class="delta">research · biopharma · advocacy</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Speaking invitations</div>
+        <div class="value" id="ovInvites">0</div>
+        <div class="delta" id="ovInvitesAcc">— accepted</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Media mentions</div>
+        <div class="value" id="ovMentions">0</div>
+        <div class="delta" id="ovMentionsBreak">— press · — scientific</div>
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div class="card">
+        <h3>Funds raised by month <span class="meta">auto-computed</span></h3>
+        <div class="chart-wrap"><canvas id="chartRaisedMonthly"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>KPI snapshot <span class="meta">current period vs goals</span></h3>
+        <div class="chart-wrap"><canvas id="chartKpiSnapshot"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Recent activity <span class="meta">last 10 entries across all goals</span></h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Type</th><th>Detail</th></tr></thead>
+          <tbody id="recentBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- FUNDRAISING -->
+  <section class="tab-panel" id="tab-fundraising">
+    <div class="help">
+      <strong>Priority goal.</strong> Log every donation as it lands. The dashboard will compute $ raised, new vs. returning donors, and retention from this table.
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi priority"><div class="label">$ raised (period)</div><div class="value" id="fRaised">$0</div></div>
+      <div class="kpi priority"><div class="label">New donors</div><div class="value" id="fNewDonors">0</div></div>
+      <div class="kpi"><div class="label">Returning donors</div><div class="value" id="fReturning">0</div></div>
+      <div class="kpi"><div class="label">Avg gift</div><div class="value" id="fAvgGift">$0</div></div>
+    </div>
+
+    <div class="card">
+      <h3>$ raised by month</h3>
+      <div class="chart-wrap"><canvas id="chartFundsByMonth"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h3>Log a donation</h3>
+      <form class="entry-form" onsubmit="addDonation(event)">
+        <label>Date<input type="date" name="date" required></label>
+        <label>Donor / source<input type="text" name="donor" placeholder="e.g. Doe Family Foundation" required></label>
+        <label>Amount ($)<input type="number" name="amount" step="0.01" min="0" required></label>
+        <label>Type
+          <select name="type">
+            <option value="new">New donor</option>
+            <option value="returning">Returning donor</option>
+          </select>
+        </label>
+        <label>Tier
+          <select name="tier">
+            <option value="1">Tier 1 — Institutional</option>
+            <option value="2">Tier 2 — HNW</option>
+            <option value="3">Tier 3 — Small donor</option>
+          </select>
+        </label>
+        <label>Notes<input type="text" name="notes" placeholder="optional"></label>
+        <button type="submit">Add donation</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Donations log</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Donor</th><th>Amount</th><th>Type</th><th>Tier</th><th>Notes</th><th></th></tr></thead>
+          <tbody id="donationsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- PARTNERSHIPS -->
+  <section class="tab-panel" id="tab-partnerships">
+    <div class="help">
+      <strong>Tracking made light.</strong> Log warm intros at receipt and partnership status changes — no monthly reconciliation needed.
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="label">Warm intros (period)</div><div class="value" id="pIntros">0</div></div>
+      <div class="kpi"><div class="label">Qualified intros</div><div class="value" id="pQual">0</div></div>
+      <div class="kpi"><div class="label">Active partnerships</div><div class="value" id="pActive">0</div></div>
+      <div class="kpi"><div class="label">Conversion rate</div><div class="value" id="pConv">0%</div></div>
+    </div>
+
+    <div class="row-2">
+      <div class="card">
+        <h3>Warm intros by month</h3>
+        <div class="chart-wrap"><canvas id="chartIntrosByMonth"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Partnerships by type</h3>
+        <div class="chart-wrap"><canvas id="chartPartnersByType"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Log a warm intro</h3>
+      <form class="entry-form" onsubmit="addIntro(event)">
+        <label>Date<input type="date" name="date" required></label>
+        <label>Source<input type="text" name="source" placeholder="LinkedIn, Network, Newsletter…" required></label>
+        <label>Contact<input type="text" name="contact" placeholder="Name / org" required></label>
+        <label>Status
+          <select name="status">
+            <option value="pending">Pending review</option>
+            <option value="qualified">Qualified</option>
+            <option value="converted">Converted to partnership</option>
+            <option value="declined">Not a fit</option>
+          </select>
+        </label>
+        <label>Notes<input type="text" name="notes" placeholder="optional"></label>
+        <button type="submit">Add intro</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Log a partnership</h3>
+      <form class="entry-form" onsubmit="addPartnership(event)">
+        <label>Start date<input type="date" name="date" required></label>
+        <label>Organization<input type="text" name="org" required></label>
+        <label>Type
+          <select name="type">
+            <option value="research">Research</option>
+            <option value="biopharma">Biopharma</option>
+            <option value="advocacy">Advocacy</option>
+          </select>
+        </label>
+        <label>Status
+          <select name="status">
+            <option value="active">Active</option>
+            <option value="paused">Paused</option>
+            <option value="ended">Ended</option>
+          </select>
+        </label>
+        <label>Notes<input type="text" name="notes" placeholder="optional"></label>
+        <button type="submit">Add partnership</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Warm intros log</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Source</th><th>Contact</th><th>Status</th><th>Notes</th><th></th></tr></thead>
+          <tbody id="introsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Partnerships log</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Start</th><th>Org</th><th>Type</th><th>Status</th><th>Notes</th><th></th></tr></thead>
+          <tbody id="partnershipsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- VISIBILITY -->
+  <section class="tab-panel" id="tab-visibility">
+    <div class="help">
+      <strong>Capture as it happens.</strong> Set up Google Alerts to email-notify on press / citation hits, then log them here once a week.
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="label">Speaking invitations</div><div class="value" id="vInvites">0</div></div>
+      <div class="kpi"><div class="label">Accepted</div><div class="value" id="vAccepted">0</div></div>
+      <div class="kpi"><div class="label">Media mentions</div><div class="value" id="vMentions">0</div></div>
+      <div class="kpi"><div class="label">Scientific citations</div><div class="value" id="vSci">0</div></div>
+    </div>
+
+    <div class="card">
+      <h3>Mentions by month</h3>
+      <div class="chart-wrap"><canvas id="chartMentionsByMonth"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h3>Log a speaking invitation</h3>
+      <form class="entry-form" onsubmit="addInvite(event)">
+        <label>Date received<input type="date" name="date" required></label>
+        <label>Event<input type="text" name="event" placeholder="Conference / panel / podcast" required></label>
+        <label>Status
+          <select name="status">
+            <option value="accepted">Accepted</option>
+            <option value="pending">Pending</option>
+            <option value="declined">Declined</option>
+          </select>
+        </label>
+        <label>Notes<input type="text" name="notes" placeholder="optional"></label>
+        <button type="submit">Add invitation</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Log a media mention or citation</h3>
+      <form class="entry-form" onsubmit="addMention(event)">
+        <label>Date<input type="date" name="date" required></label>
+        <label>Outlet<input type="text" name="outlet" required></label>
+        <label>Type
+          <select name="type">
+            <option value="press">Press</option>
+            <option value="scientific">Scientific publication</option>
+          </select>
+        </label>
+        <label>URL<input type="url" name="url" placeholder="https://"></label>
+        <label>Notes<input type="text" name="notes" placeholder="optional"></label>
+        <button type="submit">Add mention</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Speaking invitations log</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Event</th><th>Status</th><th>Notes</th><th></th></tr></thead>
+          <tbody id="invitesBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Media mentions log</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Outlet</th><th>Type</th><th>URL</th><th>Notes</th><th></th></tr></thead>
+          <tbody id="mentionsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ENGAGEMENT -->
+  <section class="tab-panel" id="tab-engagement">
+    <div class="help">
+      <strong>Leading indicators.</strong> Log a monthly snapshot from LinkedIn analytics (CEO + Company combined). Engagers = unique non-connections who interacted.
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="label">Impressions</div><div class="value" id="eImpressions">0</div></div>
+      <div class="kpi"><div class="label">High-intent engagers</div><div class="value" id="eEngagers">0</div></div>
+      <div class="kpi"><div class="label">Reactions</div><div class="value" id="eReactions">0</div></div>
+      <div class="kpi"><div class="label">Comments</div><div class="value" id="eComments">0</div></div>
+    </div>
+
+    <div class="card">
+      <h3>Engagement trend</h3>
+      <div class="chart-wrap"><canvas id="chartEngagement"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h3>Log monthly snapshot</h3>
+      <form class="entry-form" onsubmit="addEngagement(event)">
+        <label>Month<input type="month" name="month" required></label>
+        <label>Impressions<input type="number" name="impressions" min="0" required></label>
+        <label>Engagers<input type="number" name="engagers" min="0" required></label>
+        <label>Reactions<input type="number" name="reactions" min="0" required></label>
+        <label>Comments<input type="number" name="comments" min="0" required></label>
+        <button type="submit">Add snapshot</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Snapshots log</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Month</th><th>Impressions</th><th>Engagers</th><th>Reactions</th><th>Comments</th><th></th></tr></thead>
+          <tbody id="engagementBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div>Data persists locally in your browser. Use Export JSON for backup.</div>
+    <div>PBD Content Strategy · KPI Dashboard v1</div>
+  </footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+  // ---------- Storage ----------
+  const KEY = 'pbd_kpi_data_v1';
+  const empty = () => ({ donations: [], intros: [], partnerships: [], invites: [], mentions: [], engagement: [] });
+  let data = load();
+  function load() {
+    try { const raw = localStorage.getItem(KEY); return raw ? Object.assign(empty(), JSON.parse(raw)) : empty(); }
+    catch (e) { return empty(); }
+  }
+  function save() { localStorage.setItem(KEY, JSON.stringify(data)); }
+  function uid() { return Math.random().toString(36).slice(2, 10); }
+
+  // ---------- Period filter ----------
+  function periodStart() {
+    const v = document.getElementById('periodFilter').value;
+    const now = new Date();
+    if (v === 'qtd') { const q = Math.floor(now.getMonth() / 3); return new Date(now.getFullYear(), q * 3, 1); }
+    if (v === 'ytd') return new Date(now.getFullYear(), 0, 1);
+    if (v === 'last90') { const d = new Date(now); d.setDate(d.getDate() - 90); return d; }
+    if (v === 'last12m') { const d = new Date(now); d.setMonth(d.getMonth() - 12); return d; }
+    return new Date(0);
+  }
+  function inPeriod(dateStr) {
+    if (!dateStr) return false;
+    const d = new Date(dateStr); if (isNaN(d)) return false;
+    return d >= periodStart();
+  }
+
+  // ---------- Tab switching ----------
+  document.querySelectorAll('nav.tabs button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      renderAll();
+    });
+  });
+  document.getElementById('periodFilter').addEventListener('change', renderAll);
+
+  // ---------- Add handlers ----------
+  function fd(form) { const o = {}; new FormData(form).forEach((v, k) => o[k] = v); return o; }
+  function addDonation(e) { e.preventDefault(); const o = fd(e.target); o.id = uid(); o.amount = parseFloat(o.amount) || 0; data.donations.push(o); save(); e.target.reset(); renderAll(); }
+  function addIntro(e) { e.preventDefault(); const o = fd(e.target); o.id = uid(); data.intros.push(o); save(); e.target.reset(); renderAll(); }
+  function addPartnership(e) { e.preventDefault(); const o = fd(e.target); o.id = uid(); data.partnerships.push(o); save(); e.target.reset(); renderAll(); }
+  function addInvite(e) { e.preventDefault(); const o = fd(e.target); o.id = uid(); data.invites.push(o); save(); e.target.reset(); renderAll(); }
+  function addMention(e) { e.preventDefault(); const o = fd(e.target); o.id = uid(); data.mentions.push(o); save(); e.target.reset(); renderAll(); }
+  function addEngagement(e) {
+    e.preventDefault(); const o = fd(e.target);
+    ['impressions','engagers','reactions','comments'].forEach(k => o[k] = parseInt(o[k]) || 0);
+    o.id = uid(); data.engagement.push(o); save(); e.target.reset(); renderAll();
+  }
+  function removeFrom(arr, id) { const i = data[arr].findIndex(x => x.id === id); if (i >= 0) { data[arr].splice(i, 1); save(); renderAll(); } }
+
+  // ---------- Export / import / sample ----------
+  function exportData() {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'pbd_kpi_export_' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click(); URL.revokeObjectURL(url);
+  }
+  function importData(ev) {
+    const f = ev.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try { data = Object.assign(empty(), JSON.parse(r.result)); save(); renderAll(); alert('Imported.'); }
+      catch (e) { alert('Could not parse JSON: ' + e.message); }
+    };
+    r.readAsText(f); ev.target.value = '';
+  }
+  function clearAll() {
+    if (!confirm('Clear all data? This cannot be undone (export first if you want a backup).')) return;
+    data = empty(); save(); renderAll();
+  }
+  function loadSampleData() {
+    if (!confirm('Replace current data with sample data?')) return;
+    const today = new Date();
+    function dt(monthsAgo, day = 15) { const d = new Date(today.getFullYear(), today.getMonth() - monthsAgo, day); return d.toISOString().slice(0, 10); }
+    data = {
+      donations: [
+        { id: uid(), date: dt(5, 8), donor: 'Henderson Family Foundation', amount: 25000, type: 'new', tier: '1', notes: 'Q1 grant cycle' },
+        { id: uid(), date: dt(5, 22), donor: 'Anonymous HNW', amount: 5000, type: 'new', tier: '2', notes: 'Via newsletter' },
+        { id: uid(), date: dt(4, 10), donor: 'Doe Family Foundation', amount: 15000, type: 'returning', tier: '1', notes: '' },
+        { id: uid(), date: dt(3, 14), donor: 'M. Robertson', amount: 10000, type: 'new', tier: '2', notes: 'After CEO podcast' },
+        { id: uid(), date: dt(2, 5), donor: 'Peroxisome Research Trust', amount: 50000, type: 'new', tier: '1', notes: 'Multi-year intent' },
+        { id: uid(), date: dt(2, 25), donor: 'J. Klein', amount: 2500, type: 'returning', tier: '2', notes: '' },
+        { id: uid(), date: dt(1, 12), donor: 'Cohen Family Office', amount: 100000, type: 'new', tier: '1', notes: 'Anchor commitment' },
+        { id: uid(), date: dt(1, 28), donor: 'Doe Family Foundation', amount: 15000, type: 'returning', tier: '1', notes: 'Q2 disbursement' },
+        { id: uid(), date: dt(0, 3), donor: 'Recurring base (small donors)', amount: 8200, type: 'returning', tier: '3', notes: '47 small gifts aggregated' },
+        { id: uid(), date: dt(0, 14), donor: 'Anonymous HNW', amount: 25000, type: 'returning', tier: '2', notes: '' },
+      ],
+      intros: [
+        { id: uid(), date: dt(2, 5), source: 'LinkedIn', contact: 'Boston Children’s researcher', status: 'qualified', notes: 'Comment-thread intro' },
+        { id: uid(), date: dt(1, 18), source: 'Network', contact: 'Family office advisor', status: 'converted', notes: '→ Cohen commitment' },
+        { id: uid(), date: dt(1, 25), source: 'Newsletter', contact: 'Biopharma BD lead', status: 'pending', notes: 'Replied to research update' },
+        { id: uid(), date: dt(0, 4), source: 'LinkedIn', contact: 'NIH grant officer', status: 'qualified', notes: '' },
+        { id: uid(), date: dt(0, 11), source: 'Conference', contact: 'University of Pennsylvania PI', status: 'qualified', notes: '' },
+      ],
+      partnerships: [
+        { id: uid(), date: dt(7, 1), org: 'Boston Children’s Hospital', type: 'research', status: 'active', notes: 'Natural history study' },
+        { id: uid(), date: dt(5, 1), org: 'Global Genes', type: 'advocacy', status: 'active', notes: 'Co-marketing' },
+        { id: uid(), date: dt(3, 1), org: 'University of Pennsylvania', type: 'research', status: 'active', notes: '' },
+        { id: uid(), date: dt(2, 1), org: 'NORD', type: 'advocacy', status: 'active', notes: '' },
+        { id: uid(), date: dt(1, 1), org: 'Biopharma Co. (NDA)', type: 'biopharma', status: 'active', notes: 'Early discovery alignment' },
+      ],
+      invites: [
+        { id: uid(), date: dt(3, 8), event: 'NORD Rare Disease Summit panel', status: 'accepted', notes: 'October 2026' },
+        { id: uid(), date: dt(2, 14), event: 'World Orphan Drug Congress', status: 'pending', notes: '' },
+        { id: uid(), date: dt(1, 20), event: 'Rare Disease Day webinar', status: 'accepted', notes: '' },
+        { id: uid(), date: dt(0, 6), event: 'Biopharma Ventures podcast', status: 'accepted', notes: '' },
+      ],
+      mentions: [
+        { id: uid(), date: dt(4, 22), outlet: 'Endpoints News', type: 'press', url: '', notes: 'CEO quote on rare disease pipeline' },
+        { id: uid(), date: dt(3, 9), outlet: 'STAT News', type: 'press', url: '', notes: '' },
+        { id: uid(), date: dt(2, 18), outlet: 'Nature Reviews Drug Discovery', type: 'scientific', url: '', notes: 'Citation in commentary' },
+        { id: uid(), date: dt(1, 7), outlet: 'BioPharma Dive', type: 'press', url: '', notes: '' },
+        { id: uid(), date: dt(1, 21), outlet: 'Journal of Inherited Metabolic Disease', type: 'scientific', url: '', notes: '' },
+        { id: uid(), date: dt(0, 8), outlet: 'FierceBiotech', type: 'press', url: '', notes: '' },
+      ],
+      engagement: [
+        { id: uid(), month: dt(5).slice(0,7), impressions: 38000, engagers: 12, reactions: 410, comments: 28 },
+        { id: uid(), month: dt(4).slice(0,7), impressions: 52000, engagers: 18, reactions: 580, comments: 41 },
+        { id: uid(), month: dt(3).slice(0,7), impressions: 67000, engagers: 22, reactions: 740, comments: 56 },
+        { id: uid(), month: dt(2).slice(0,7), impressions: 89000, engagers: 29, reactions: 1020, comments: 78 },
+        { id: uid(), month: dt(1).slice(0,7), impressions: 118000, engagers: 33, reactions: 1450, comments: 124 },
+        { id: uid(), month: dt(0).slice(0,7), impressions: 142000, engagers: 38, reactions: 2180, comments: 186 },
+      ],
+    };
+    save(); renderAll();
+  }
+
+  // ---------- Helpers ----------
+  const fmt$ = n => '$' + Math.round(n).toLocaleString();
+  const monthKey = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
+  function lastNMonthLabels(n) {
+    const labels = []; const now = new Date();
+    for (let i = n - 1; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      labels.push(d.toLocaleString('default', { month: 'short' }) + ' ' + (d.getFullYear() % 100).toString().padStart(2, '0'));
+    }
+    return labels;
+  }
+  function monthlyAgg(arr, valueFn, n = 6) {
+    const now = new Date(); const buckets = {};
+    for (let i = n - 1; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      buckets[monthKey(d)] = 0;
+    }
+    arr.forEach(item => {
+      const m = monthKey(item.date || (item.month ? item.month + '-15' : null));
+      if (m in buckets) buckets[m] += valueFn(item);
+    });
+    return Object.values(buckets);
+  }
+
+  // ---------- Charts ----------
+  let charts = {};
+  function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+  const baseLineOpts = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true } }
+  };
+
+  function renderCharts() {
+    const labels6 = lastNMonthLabels(6);
+
+    // Funds raised monthly (overview + fundraising)
+    const fundsArr = monthlyAgg(data.donations, d => d.amount);
+    ['chartRaisedMonthly', 'chartFundsByMonth'].forEach(id => {
+      const el = document.getElementById(id); if (!el) return;
+      destroyChart(id);
+      charts[id] = new Chart(el, {
+        type: 'line',
+        data: { labels: labels6, datasets: [{ label: 'Raised', data: fundsArr, borderColor: '#1D9E75', backgroundColor: 'rgba(29,158,117,0.12)', fill: true, tension: 0.3, pointRadius: 4, pointBackgroundColor: '#1D9E75' }] },
+        options: { ...baseLineOpts, scales: { y: { beginAtZero: true, ticks: { callback: v => '$' + Math.round(v).toLocaleString() } } } }
+      });
+    });
+
+    // KPI snapshot bar chart (overview)
+    {
+      const id = 'chartKpiSnapshot'; const el = document.getElementById(id);
+      if (el) {
+        destroyChart(id);
+        const intros = data.intros.filter(x => inPeriod(x.date)).length;
+        const partners = data.partnerships.filter(x => x.status === 'active').length;
+        const invites = data.invites.filter(x => inPeriod(x.date)).length;
+        const mentions = data.mentions.filter(x => inPeriod(x.date)).length;
+        charts[id] = new Chart(el, {
+          type: 'bar',
+          data: {
+            labels: ['Warm intros', 'Active partnerships', 'Speaking invites', 'Media mentions'],
+            datasets: [{ label: 'Count', data: [intros, partners, invites, mentions], backgroundColor: ['#378ADD','#1D9E75','#EF9F27','#7F77DD'] }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+        });
+      }
+    }
+
+    // Intros by month
+    {
+      const id = 'chartIntrosByMonth'; const el = document.getElementById(id);
+      if (el) {
+        destroyChart(id);
+        const arr = monthlyAgg(data.intros, () => 1);
+        charts[id] = new Chart(el, {
+          type: 'bar',
+          data: { labels: labels6, datasets: [{ label: 'Intros', data: arr, backgroundColor: '#378ADD' }] },
+          options: baseLineOpts
+        });
+      }
+    }
+
+    // Partnerships by type (donut)
+    {
+      const id = 'chartPartnersByType'; const el = document.getElementById(id);
+      if (el) {
+        destroyChart(id);
+        const active = data.partnerships.filter(p => p.status === 'active');
+        const counts = { research: 0, biopharma: 0, advocacy: 0 };
+        active.forEach(p => { if (counts[p.type] !== undefined) counts[p.type]++; });
+        charts[id] = new Chart(el, {
+          type: 'doughnut',
+          data: {
+            labels: ['Research', 'Biopharma', 'Advocacy'],
+            datasets: [{ data: [counts.research, counts.biopharma, counts.advocacy], backgroundColor: ['#1D9E75', '#7F77DD', '#D4537E'] }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+      }
+    }
+
+    // Mentions by month (stacked: press + scientific)
+    {
+      const id = 'chartMentionsByMonth'; const el = document.getElementById(id);
+      if (el) {
+        destroyChart(id);
+        const press = monthlyAgg(data.mentions.filter(m => m.type === 'press'), () => 1);
+        const sci = monthlyAgg(data.mentions.filter(m => m.type === 'scientific'), () => 1);
+        charts[id] = new Chart(el, {
+          type: 'bar',
+          data: {
+            labels: labels6,
+            datasets: [
+              { label: 'Press', data: press, backgroundColor: '#378ADD' },
+              { label: 'Scientific', data: sci, backgroundColor: '#1D9E75' }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
+        });
+      }
+    }
+
+    // Engagement trend (multi-line)
+    {
+      const id = 'chartEngagement'; const el = document.getElementById(id);
+      if (el) {
+        destroyChart(id);
+        const sorted = [...data.engagement].sort((a, b) => a.month.localeCompare(b.month));
+        const labels = sorted.map(e => e.month);
+        charts[id] = new Chart(el, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              { label: 'Impressions', data: sorted.map(e => e.impressions), borderColor: '#378ADD', tension: 0.3, yAxisID: 'y1' },
+              { label: 'Engagers', data: sorted.map(e => e.engagers), borderColor: '#1D9E75', tension: 0.3, yAxisID: 'y2' },
+              { label: 'Reactions', data: sorted.map(e => e.reactions), borderColor: '#EF9F27', tension: 0.3, yAxisID: 'y2' },
+              { label: 'Comments', data: sorted.map(e => e.comments), borderColor: '#D4537E', tension: 0.3, yAxisID: 'y2' }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom' } },
+            scales: {
+              y1: { type: 'linear', position: 'left', beginAtZero: true, title: { display: true, text: 'Impressions' } },
+              y2: { type: 'linear', position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: 'Other' } }
+            }
+          }
+        });
+      }
+    }
+  }
+
+  // ---------- Tables ----------
+  function renderTables() {
+    // Donations
+    const dBody = document.getElementById('donationsBody');
+    if (dBody) {
+      const sorted = [...data.donations].sort((a, b) => b.date.localeCompare(a.date));
+      dBody.innerHTML = sorted.length ? sorted.map(d => `
+        <tr>
+          <td>${d.date}</td>
+          <td>${escape(d.donor)}</td>
+          <td>${fmt$(d.amount)}</td>
+          <td><span class="pill ${d.type}">${d.type}</span></td>
+          <td>Tier ${d.tier}</td>
+          <td>${escape(d.notes || '')}</td>
+          <td class="row-actions"><button onclick="removeFrom('donations','${d.id}')">Delete</button></td>
+        </tr>
+      `).join('') : '<tr><td colspan="7" class="empty">No donations logged yet.</td></tr>';
+    }
+
+    // Intros
+    const iBody = document.getElementById('introsBody');
+    if (iBody) {
+      const sorted = [...data.intros].sort((a, b) => b.date.localeCompare(a.date));
+      iBody.innerHTML = sorted.length ? sorted.map(d => `
+        <tr>
+          <td>${d.date}</td>
+          <td>${escape(d.source)}</td>
+          <td>${escape(d.contact)}</td>
+          <td><span class="pill ${d.status === 'declined' ? 'declined' : (d.status === 'converted' ? 'accepted' : (d.status === 'qualified' ? 'accepted' : 'pending'))}">${d.status}</span></td>
+          <td>${escape(d.notes || '')}</td>
+          <td class="row-actions"><button onclick="removeFrom('intros','${d.id}')">Delete</button></td>
+        </tr>
+      `).join('') : '<tr><td colspan="6" class="empty">No intros logged yet.</td></tr>';
+    }
+
+    // Partnerships
+    const pBody = document.getElementById('partnershipsBody');
+    if (pBody) {
+      const sorted = [...data.partnerships].sort((a, b) => b.date.localeCompare(a.date));
+      pBody.innerHTML = sorted.length ? sorted.map(d => `
+        <tr>
+          <td>${d.date}</td>
+          <td>${escape(d.org)}</td>
+          <td><span class="pill ${d.type}">${d.type}</span></td>
+          <td><span class="pill ${d.status === 'active' ? 'accepted' : (d.status === 'paused' ? 'pending' : 'declined')}">${d.status}</span></td>
+          <td>${escape(d.notes || '')}</td>
+          <td class="row-actions"><button onclick="removeFrom('partnerships','${d.id}')">Delete</button></td>
+        </tr>
+      `).join('') : '<tr><td colspan="6" class="empty">No partnerships logged yet.</td></tr>';
+    }
+
+    // Invites
+    const vBody = document.getElementById('invitesBody');
+    if (vBody) {
+      const sorted = [...data.invites].sort((a, b) => b.date.localeCompare(a.date));
+      vBody.innerHTML = sorted.length ? sorted.map(d => `
+        <tr>
+          <td>${d.date}</td>
+          <td>${escape(d.event)}</td>
+          <td><span class="pill ${d.status}">${d.status}</span></td>
+          <td>${escape(d.notes || '')}</td>
+          <td class="row-actions"><button onclick="removeFrom('invites','${d.id}')">Delete</button></td>
+        </tr>
+      `).join('') : '<tr><td colspan="5" class="empty">No invitations logged yet.</td></tr>';
+    }
+
+    // Mentions
+    const mBody = document.getElementById('mentionsBody');
+    if (mBody) {
+      const sorted = [...data.mentions].sort((a, b) => b.date.localeCompare(a.date));
+      mBody.innerHTML = sorted.length ? sorted.map(d => `
+        <tr>
+          <td>${d.date}</td>
+          <td>${escape(d.outlet)}</td>
+          <td><span class="pill ${d.type}">${d.type}</span></td>
+          <td>${d.url ? `<a href="${escape(d.url)}" target="_blank" rel="noopener">link</a>` : '—'}</td>
+          <td>${escape(d.notes || '')}</td>
+          <td class="row-actions"><button onclick="removeFrom('mentions','${d.id}')">Delete</button></td>
+        </tr>
+      `).join('') : '<tr><td colspan="6" class="empty">No mentions logged yet.</td></tr>';
+    }
+
+    // Engagement
+    const eBody = document.getElementById('engagementBody');
+    if (eBody) {
+      const sorted = [...data.engagement].sort((a, b) => b.month.localeCompare(a.month));
+      eBody.innerHTML = sorted.length ? sorted.map(d => `
+        <tr>
+          <td>${d.month}</td>
+          <td>${(d.impressions || 0).toLocaleString()}</td>
+          <td>${d.engagers || 0}</td>
+          <td>${(d.reactions || 0).toLocaleString()}</td>
+          <td>${(d.comments || 0).toLocaleString()}</td>
+          <td class="row-actions"><button onclick="removeFrom('engagement','${d.id}')">Delete</button></td>
+        </tr>
+      `).join('') : '<tr><td colspan="6" class="empty">No engagement snapshots yet.</td></tr>';
+    }
+
+    // Recent activity (overview)
+    const rBody = document.getElementById('recentBody');
+    if (rBody) {
+      const items = [
+        ...data.donations.map(x => ({ date: x.date, kind: 'fund', label: 'Fundraising', detail: `${x.donor} — ${fmt$(x.amount)} (Tier ${x.tier}, ${x.type})` })),
+        ...data.intros.map(x => ({ date: x.date, kind: 'part', label: 'Partnership', detail: `Warm intro: ${x.contact} via ${x.source} (${x.status})` })),
+        ...data.partnerships.map(x => ({ date: x.date, kind: 'part', label: 'Partnership', detail: `${x.org} — ${x.type} (${x.status})` })),
+        ...data.invites.map(x => ({ date: x.date, kind: 'vis', label: 'Visibility', detail: `Speaking: ${x.event} (${x.status})` })),
+        ...data.mentions.map(x => ({ date: x.date, kind: 'vis', label: 'Visibility', detail: `${x.type === 'press' ? 'Press' : 'Citation'}: ${x.outlet}` }))
+      ].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 10);
+      rBody.innerHTML = items.length ? items.map(i => `
+        <tr><td>${i.date || '—'}</td><td><span class="pill ${i.kind}">${i.label}</span></td><td>${escape(i.detail)}</td></tr>
+      `).join('') : '<tr><td colspan="3" class="empty">No activity yet — log some entries or click "Load sample data".</td></tr>';
+    }
+  }
+
+  function escape(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
+
+  // ---------- KPI rendering ----------
+  function renderKpis() {
+    const inP = arr => arr.filter(x => inPeriod(x.date));
+    const dInP = inP(data.donations);
+    const introsInP = inP(data.intros);
+    const invitesInP = inP(data.invites);
+    const mentionsInP = inP(data.mentions);
+
+    // Overview
+    const totalRaised = dInP.reduce((s, d) => s + d.amount, 0);
+    const allDonorsPrior = new Set(data.donations.filter(d => !inPeriod(d.date)).map(d => d.donor));
+    const newDonors = dInP.filter(d => d.type === 'new').length;
+    const totalDonors = new Set(dInP.map(d => d.donor)).size;
+    document.getElementById('ovRaised').textContent = fmt$(totalRaised);
+    document.getElementById('ovRaisedDelta').textContent = `${dInP.length} donation${dInP.length === 1 ? '' : 's'} in period`;
+    document.getElementById('ovNewDonors').textContent = newDonors;
+    document.getElementById('ovTotalDonors').textContent = `${totalDonors} unique donors`;
+    document.getElementById('ovIntros').textContent = introsInP.length;
+    document.getElementById('ovIntrosQual').textContent = `${introsInP.filter(i => i.status === 'qualified' || i.status === 'converted').length} qualified`;
+    const activePartners = data.partnerships.filter(p => p.status === 'active');
+    document.getElementById('ovPartnerships').textContent = activePartners.length;
+    document.getElementById('ovInvites').textContent = invitesInP.length;
+    document.getElementById('ovInvitesAcc').textContent = `${invitesInP.filter(i => i.status === 'accepted').length} accepted`;
+    document.getElementById('ovMentions').textContent = mentionsInP.length;
+    const press = mentionsInP.filter(m => m.type === 'press').length;
+    const sci = mentionsInP.filter(m => m.type === 'scientific').length;
+    document.getElementById('ovMentionsBreak').textContent = `${press} press · ${sci} scientific`;
+
+    // Fundraising
+    const returning = dInP.filter(d => d.type === 'returning').length;
+    const avgGift = dInP.length ? totalRaised / dInP.length : 0;
+    document.getElementById('fRaised').textContent = fmt$(totalRaised);
+    document.getElementById('fNewDonors').textContent = newDonors;
+    document.getElementById('fReturning').textContent = returning;
+    document.getElementById('fAvgGift').textContent = fmt$(avgGift);
+
+    // Partnerships
+    const qual = introsInP.filter(i => i.status === 'qualified' || i.status === 'converted').length;
+    const conv = introsInP.length ? Math.round((introsInP.filter(i => i.status === 'converted').length / introsInP.length) * 100) : 0;
+    document.getElementById('pIntros').textContent = introsInP.length;
+    document.getElementById('pQual').textContent = qual;
+    document.getElementById('pActive').textContent = activePartners.length;
+    document.getElementById('pConv').textContent = conv + '%';
+
+    // Visibility
+    const accepted = invitesInP.filter(i => i.status === 'accepted').length;
+    document.getElementById('vInvites').textContent = invitesInP.length;
+    document.getElementById('vAccepted').textContent = accepted;
+    document.getElementById('vMentions').textContent = mentionsInP.length;
+    document.getElementById('vSci').textContent = sci;
+
+    // Engagement (latest snapshot)
+    const sortedE = [...data.engagement].sort((a, b) => b.month.localeCompare(a.month));
+    const latest = sortedE[0] || { impressions: 0, engagers: 0, reactions: 0, comments: 0 };
+    document.getElementById('eImpressions').textContent = (latest.impressions || 0).toLocaleString();
+    document.getElementById('eEngagers').textContent = latest.engagers || 0;
+    document.getElementById('eReactions').textContent = (latest.reactions || 0).toLocaleString();
+    document.getElementById('eComments').textContent = (latest.comments || 0).toLocaleString();
+
+    // Period label
+    const pf = document.getElementById('periodFilter');
+    document.getElementById('periodLabel').textContent = `${pf.options[pf.selectedIndex].text} · ${dInP.length + introsInP.length + invitesInP.length + mentionsInP.length} entries in period`;
+  }
+
+  function renderAll() { renderKpis(); renderTables(); renderCharts(); }
+
+  // Initial render
+  renderAll();
+</script>
+</body>
+</html>
